@@ -1,0 +1,162 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion au serveur n8n (Rendez-vous)",
+        "description": "Toutes les requêtes HTTP sont émises par le serveur Home Assistant avec votre jeton secret stocké de manière sécurisée.",
+        "data": {
+          "name": "Nom de l'instance",
+          "base_url": "URL de base du serveur n8n",
+          "token": "Jeton secret du Webhook",
+          "list_path": "Chemin du Webhook liste (GET)",
+          "decision_path": "Chemin du Webhook décision (POST)",
+          "header_name": "En-tête HTTP d'authentification",
+          "scan_interval": "Intervalle de rafraîchissement",
+          "verify_ssl": "Vérifier le certificat SSL"
+        },
+        "data_description": {
+          "base_url": "Exemple : https://n8n.example.com",
+          "token": "Stocké uniquement côté serveur Home Assistant, jamais exposé au navigateur.",
+          "list_path": "Chemin relatif (ex. /webhook/table-data) ou URL complète.",
+          "decision_path": "Chemin relatif (ex. /webhook/rdv-decision) ou URL complète."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mettre à jour le jeton secret ({name})",
+        "description": "Le serveur n8n a refusé le jeton d'authentification actuel (HTTP 401/403). Saisissez le nouveau jeton.",
+        "data": {
+          "token": "Jeton secret du Webhook"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer la connexion n8n",
+        "description": "Modifiez les URLs des Webhooks n8n, le jeton secret ou la fréquence de synchronisation.",
+        "data": {
+          "base_url": "URL de base du serveur n8n",
+          "token": "Jeton secret du Webhook",
+          "list_path": "Chemin du Webhook liste (GET)",
+          "decision_path": "Chemin du Webhook décision (POST)",
+          "header_name": "En-tête HTTP d'authentification",
+          "scan_interval": "Intervalle de rafraîchissement",
+          "verify_ssl": "Vérifier le certificat SSL"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre le serveur n8n ou réponse JSON invalide.",
+      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le jeton secret et le nom de l'en-tête.",
+      "invalid_url": "URL invalide. Indiquez une adresse commençant par http:// ou https://.",
+      "unknown": "Erreur inattendue lors de la validation de la connexion."
+    },
+    "abort": {
+      "already_configured": "Ce Webhook n8n est déjà configuré.",
+      "reauth_successful": "Le jeton d'authentification a été mis à jour avec succès.",
+      "reconfigure_successful": "La configuration a été mise à jour avec succès.",
+      "wrong_endpoint": "L'URL du Webhook liste ne correspond pas à cette instance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options n8n Rendez-vous",
+        "description": "Modifiez les paramètres de connexion, le jeton secret ou l'intervalle de rafraîchissement.",
+        "data": {
+          "base_url": "URL de base du serveur n8n",
+          "token": "Jeton secret du Webhook",
+          "list_path": "Chemin du Webhook liste (GET)",
+          "decision_path": "Chemin du Webhook décision (POST)",
+          "header_name": "En-tête HTTP d'authentification",
+          "scan_interval": "Intervalle de rafraîchissement",
+          "verify_ssl": "Vérifier le certificat SSL"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre le serveur n8n ou réponse JSON invalide.",
+      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le jeton secret et le nom de l'en-tête.",
+      "invalid_url": "URL invalide. Indiquez une adresse commençant par http:// ou https://.",
+      "unknown": "Erreur inattendue lors de l'enregistrement des options."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_appointments": {
+        "name": "En attente"
+      },
+      "last_sync": {
+        "name": "Dernière synchronisation"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Rafraîchir"
+      }
+    }
+  },
+  "services": {
+    "decide": {
+      "name": "Traiter un rendez-vous",
+      "description": "Accepte (crée l'événement dans Google Agenda) ou refuse un rendez-vous en attente via le serveur Home Assistant.",
+      "fields": {
+        "uid": {
+          "name": "Identifiant UID",
+          "description": "Identifiant unique du rendez-vous en attente."
+        },
+        "decision": {
+          "name": "Décision",
+          "description": "Accepter (accept) ou refuser (decline) le rendez-vous."
+        },
+        "entity_id": {
+          "name": "Capteur cible",
+          "description": "Capteur des RDV en attente (utile si plusieurs instances sont configurées)."
+        },
+        "entry_id": {
+          "name": "Instance d'intégration",
+          "description": "Identifiant de l'instance n8n Rendez-vous."
+        },
+        "title": {
+          "name": "Titre",
+          "description": "Titre modifié de l'événement (optionnel)."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date au format YYYY-MM-DD (optionnel)."
+        },
+        "start_time": {
+          "name": "Heure de début",
+          "description": "Heure de début au format HH:MM (optionnel)."
+        },
+        "end_time": {
+          "name": "Heure de fin",
+          "description": "Heure de fin au format HH:MM (optionnel)."
+        },
+        "all_day": {
+          "name": "Journée entière",
+          "description": "Indique si le rendez-vous dure toute la journée."
+        },
+        "location": {
+          "name": "Lieu",
+          "description": "Lieu du rendez-vous (optionnel)."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Notes complémentaires ajoutées à la description Google Agenda (optionnel)."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Rafraîchir les rendez-vous",
+      "description": "Interroge immédiatement le serveur n8n pour mettre à jour la liste des rendez-vous en attente.",
+      "fields": {
+        "entity_id": {
+          "name": "Capteur cible",
+          "description": "Capteur des RDV en attente à rafraîchir (optionnel)."
+        },
+        "entry_id": {
+          "name": "Instance d'intégration",
+          "description": "Identifiant de l'instance n8n Rendez-vous à rafraîchir (optionnel)."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to n8n Appointments Server",
+        "description": "All HTTP requests are sent directly by the Home Assistant server with your encrypted secret token.",
+        "data": {
+          "name": "Instance name",
+          "base_url": "n8n Base URL",
+          "token": "Secret Webhook Token",
+          "list_path": "Pending list webhook path (GET)",
+          "decision_path": "Decision webhook path (POST)",
+          "header_name": "Authentication HTTP header name",
+          "scan_interval": "Refresh interval",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "base_url": "Example: https://n8n.example.com",
+          "token": "Stored securely inside Home Assistant Core and never sent to browsers.",
+          "list_path": "Relative path (e.g. /webhook/table-data) or full URL.",
+          "decision_path": "Relative path (e.g. /webhook/rdv-decision) or full URL."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update secret token for {name}",
+        "description": "The n8n server rejected the current authentication token (HTTP 401/403). Enter the new token.",
+        "data": {
+          "token": "Secret Webhook Token"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure n8n connection",
+        "description": "Update your n8n server endpoints, authentication token, or polling interval.",
+        "data": {
+          "base_url": "n8n Base URL",
+          "token": "Secret Webhook Token",
+          "list_path": "Pending list webhook path (GET)",
+          "decision_path": "Decision webhook path (POST)",
+          "header_name": "Authentication HTTP header name",
+          "scan_interval": "Refresh interval",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the n8n server or invalid JSON response.",
+      "invalid_auth": "Authentication failed (HTTP 401/403). Check your secret token and header name.",
+      "invalid_url": "Invalid webhook URL. Provide a valid http:// or https:// address.",
+      "unknown": "Unexpected error while validating connection."
+    },
+    "abort": {
+      "already_configured": "This n8n endpoint is already configured.",
+      "reauth_successful": "Authentication token updated successfully.",
+      "reconfigure_successful": "Configuration updated successfully.",
+      "wrong_endpoint": "The list webhook URL does not match this integration instance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "n8n Appointments Options",
+        "description": "Modify connection settings, secret token, or polling frequency.",
+        "data": {
+          "base_url": "n8n Base URL",
+          "token": "Secret Webhook Token",
+          "list_path": "Pending list webhook path (GET)",
+          "decision_path": "Decision webhook path (POST)",
+          "header_name": "Authentication HTTP header name",
+          "scan_interval": "Refresh interval",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the n8n server or invalid JSON response.",
+      "invalid_auth": "Authentication failed (HTTP 401/403). Check your secret token and header name.",
+      "invalid_url": "Invalid webhook URL. Provide a valid http:// or https:// address.",
+      "unknown": "Unexpected error while saving options."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pending_appointments": {
+        "name": "Pending appointments"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      }
+    }
+  },
+  "services": {
+    "decide": {
+      "name": "Process appointment",
+      "description": "Accept (add to Google Calendar) or decline a pending n8n appointment via the Home Assistant server.",
+      "fields": {
+        "uid": {
+          "name": "Appointment UID",
+          "description": "Unique identifier of the pending appointment."
+        },
+        "decision": {
+          "name": "Decision",
+          "description": "Whether to accept (create calendar event) or decline the appointment."
+        },
+        "entity_id": {
+          "name": "Sensor entity",
+          "description": "Target pending appointments sensor when multiple instances are configured."
+        },
+        "entry_id": {
+          "name": "Integration entry",
+          "description": "Target n8n integration config entry ID."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Optional overridden event title."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Optional overridden date in YYYY-MM-DD format."
+        },
+        "start_time": {
+          "name": "Start time",
+          "description": "Optional start time in HH:MM (24h) format."
+        },
+        "end_time": {
+          "name": "End time",
+          "description": "Optional end time in HH:MM (24h) format."
+        },
+        "all_day": {
+          "name": "All day",
+          "description": "Whether the event spans the entire day."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Optional overridden event location."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Optional notes appended to the calendar description."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh appointments",
+      "description": "Immediately poll pending appointments from the n8n server.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor entity",
+          "description": "Optional sensor entity to refresh."
+        },
+        "entry_id": {
+          "name": "Integration entry",
+          "description": "Optional config entry ID to refresh."
+        }
+      }
+    }
+  }
+}

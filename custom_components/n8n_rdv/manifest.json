@@ -1,0 +1,13 @@
+{
+  "domain": "n8n_rdv",
+  "name": "n8n Rendez-vous",
+  "codeowners": ["@pyriec"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace"],
+  "documentation": "https://github.com/pyriec/ha-n8n-rdv",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/pyriec/ha-n8n-rdv/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}
