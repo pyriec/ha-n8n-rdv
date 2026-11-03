@@ -11,7 +11,7 @@ import voluptuous as vol
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import ATTR_ENTITY_ID, EVENT_HOMEASSISTANT_STARTED, Platform
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -140,18 +140,23 @@ async def _async_setup_frontend(hass: HomeAssistant) -> None:
                 StaticPathConfig(
                     url_path=STATIC_URL_PATH,
                     path=str(frontend_dir),
-                    cache_headers=True,
+                    cache_headers=False,
                 )
             ]
         )
     except RuntimeError:
         _LOGGER.debug("Static path %s already registered", STATIC_URL_PATH)
 
-    # Inject globally for immediate availability & YAML-mode dashboards
-    frontend.add_extra_js_url(hass, CARD_URL)
-
-    # Also register/update in Lovelace ResourceStorageCollection when in storage mode
+    # Register Lovelace resource
     await _async_register_lovelace_resource(hass)
+
+    # If Home Assistant is still starting up, schedule a retry once started
+    # to guarantee registration even if lovelace was not ready yet
+    if not hass.is_running:
+        async def _on_started(_event: Any) -> None:
+            await _async_register_lovelace_resource(hass)
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _on_started)
 
 
 async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:

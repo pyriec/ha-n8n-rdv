@@ -9,7 +9,7 @@
  *     exécutées exclusivement par le serveur Home Assistant avec le jeton secret chiffré.
  */
 
-const CARD_VERSION = '1.0.0';
+const CARD_VERSION = '1.0.1';
 
 function findN8nRdvSensors(hass) {
   if (!hass || !hass.states) return [];
@@ -50,10 +50,18 @@ class N8nRdvCard extends HTMLElement {
     return document.createElement('n8n-rdv-card-editor');
   }
 
-  static getStubConfig(hass) {
+  static getStubConfig(hass, entities, entitiesFallback) {
+    if (typeof registerCard === 'function') registerCard();
+    const entity =
+      (Array.isArray(entities) &&
+        entities.find(
+          (id) => typeof id === 'string' && id.startsWith('sensor.') && id.includes('rdv')
+        )) ||
+      findDefaultEntity(hass);
     return {
+      type: 'custom:n8n-rdv-card',
       title: 'Rendez-vous détectés',
-      entity: findDefaultEntity(hass),
+      entity: entity || '',
       show_empty: true,
     };
   }
@@ -1077,25 +1085,48 @@ class N8nRdvCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get('n8n-rdv-card')) {
-  customElements.define('n8n-rdv-card', N8nRdvCard);
-  console.info(
-    `%c N8N-RDV-CARD %c v${CARD_VERSION} `,
-    'background:#03a9f4;color:#fff;font-weight:700;padding:2px 6px;border-radius:4px 0 0 4px;',
-    'background:#263238;color:#fff;font-weight:600;padding:2px 6px;border-radius:0 4px 4px 0;'
-  );
+function registerCard() {
+  if (typeof customElements === 'undefined') return;
+  if (!customElements.get('n8n-rdv-card')) {
+    try {
+      customElements.define('n8n-rdv-card', N8nRdvCard);
+      console.info(
+        `%c N8N-RDV-CARD %c v${CARD_VERSION} `,
+        'background:#03a9f4;color:#fff;font-weight:700;padding:2px 6px;border-radius:4px 0 0 4px;',
+        'background:#263238;color:#fff;font-weight:600;padding:2px 6px;border-radius:0 4px 4px 0;'
+      );
+    } catch (_e) {}
+  }
+  if (!customElements.get('n8n-rdv-card-editor')) {
+    try {
+      customElements.define('n8n-rdv-card-editor', N8nRdvCardEditor);
+    } catch (_e) {}
+  }
 }
-if (!customElements.get('n8n-rdv-card-editor')) {
-  customElements.define('n8n-rdv-card-editor', N8nRdvCardEditor);
+
+// Initial registration
+registerCard();
+
+// Re-register if scoped custom element registry or core components load later
+if (typeof customElements !== 'undefined' && customElements.whenDefined) {
+  customElements.whenDefined('ha-card').then(registerCard).catch(() => {});
+  customElements.whenDefined('hui-view').then(registerCard).catch(() => {});
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', registerCard);
 }
 
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === 'n8n-rdv-card')) {
-  window.customCards.push({
-    type: 'n8n-rdv-card',
-    name: 'Rendez-vous n8n',
-    description:
-      'Affiche et valide les rendez-vous détectés par n8n via l’intégration serveur sécurisée n8n_rdv.',
-    preview: true,
-  });
+const cardEntry = {
+  type: 'n8n-rdv-card',
+  name: 'Rendez-vous n8n',
+  description:
+    'Affiche et valide les rendez-vous détectés par n8n via l’intégration serveur sécurisée n8n_rdv.',
+  preview: false,
+};
+const existingIdx = window.customCards.findIndex((c) => c.type === 'n8n-rdv-card');
+if (existingIdx >= 0) {
+  window.customCards[existingIdx] = cardEntry;
+} else {
+  window.customCards.push(cardEntry);
 }
