@@ -13,6 +13,11 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AUTH_TYPE_BASIC,
+    AUTH_TYPE_BEARER,
+    AUTH_TYPE_HEADER,
+    AUTH_TYPE_NONE,
+    DEFAULT_AUTH_TYPE,
     DEFAULT_DECISION_PATH,
     DEFAULT_HEADER_NAME,
     DEFAULT_LIST_PATH,
@@ -31,7 +36,11 @@ class N8nRdvInvalidUrlError(N8nRdvError):
 
 
 class N8nRdvAuthError(N8nRdvError):
-    """Raised when n8n rejects the secret token (HTTP 401/403)."""
+    """Raised when n8n rejects webhook credentials (HTTP 401/403)."""
+
+
+class N8nRdvIpBlockedError(N8nRdvError):
+    """Raised when n8n rejects the Home Assistant server IP via ipWhitelist."""
 
 
 class N8nRdvBadRequestError(N8nRdvError):
@@ -74,6 +83,35 @@ def build_webhook_url(base_url: str, path_or_url: str) -> str:
     return full_url
 
 
+def _extract_error_message(raw_text: str) -> str:
+    """Extract 'message' or 'error' from n8n native or custom JSON responses."""
+    if not raw_text.strip():
+        return ""
+    try:
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return raw_text.strip()[:200]
+    if isinstance(parsed, dict):
+        msg = parsed.get("message") or parsed.get("error")
+        if msg:
+            return str(msg).strip()
+    return raw_text.strip()[:200]
+
+
+def _raise_for_forbidden_or_unauth(status: int, raw_text: str) -> None:
+    """Distinguish n8n native ipWhitelist rejection from credential failure."""
+    detail = _extract_error_message(raw_text)
+    lower = detail.lower()
+    if status == 403 and ("whitelist" in lower or "ip is not" in lower):
+        raise N8nRdvIpBlockedError(
+            detail
+            or "Adresse IP du serveur Home Assistant bloquée par l'IP Whitelist n8n."
+        )
+    raise N8nRdvAuthError(
+        detail or f"Authentification refusée par n8n (HTTP {status})."
+    )
+
+
 class N8nRdvApiClient:
     """Async API client executed strictly on the Home Assistant server."""
 
@@ -82,20 +120,26 @@ class N8nRdvApiClient:
         session: aiohttp.ClientSession,
         *,
         base_url: str,
-        token: str,
+        auth_type: str = DEFAULT_AUTH_TYPE,
+        username: str = "",
+        token: str = "",
         list_path: str = DEFAULT_LIST_PATH,
         decision_path: str = DEFAULT_DECISION_PATH,
         header_name: str = DEFAULT_HEADER_NAME,
         timeout: int = REQUEST_TIMEOUT,
     ) -> None:
-        """Initialize the API client."""
+        """Initialize the API client with support for native n8n Webhook auth modes."""
         self._session = session
         self._list_url = build_webhook_url(base_url, list_path or DEFAULT_LIST_PATH)
         self._decision_url = build_webhook_url(
             base_url, decision_path or DEFAULT_DECISION_PATH
         )
+        self._auth_type = (auth_type or DEFAULT_AUTH_TYPE).strip()
+        self._username = (username or "").strip()
         self._token = (token or "").strip()
-        self._header_name = (header_name or DEFAULT_HEADER_NAME).strip() or DEFAULT_HEADER_NAME
+        self._header_name = (
+            (header_name or DEFAULT_HEADER_NAME).strip() or DEFAULT_HEADER_NAME
+        )
         self._timeout = aiohttp.ClientTimeout(total=timeout)
 
     @property
@@ -109,13 +153,28 @@ class N8nRdvApiClient:
         return self._decision_url
 
     def _headers(self) -> dict[str, str]:
-        """Build HTTP headers including the secret token if configured."""
+        """Build HTTP headers according to the configured n8n auth mode."""
         headers: dict[str, str] = {
             "Accept": "application/json",
         }
-        if self._token:
+        if self._auth_type == AUTH_TYPE_HEADER and self._token:
             headers[self._header_name] = self._token
+        elif self._auth_type == AUTH_TYPE_BEARER and self._token:
+            val = (
+                self._token
+                if self._token.lower().startswith("bearer ")
+                else f"Bearer {self._token}"
+            )
+            headers["Authorization"] = val
         return headers
+
+    def _basic_auth(self) -> aiohttp.BasicAuth | None:
+        """Build aiohttp BasicAuth when Basic Auth mode is selected."""
+        if self._auth_type == AUTH_TYPE_BASIC and (self._username or self._token):
+            return aiohttp.BasicAuth(self._username, self._token)
+        if self._auth_type == AUTH_TYPE_NONE:
+            return None
+        return None
 
     async def async_get_appointments(self) -> N8nRdvPayload:
         """Fetch pending appointments from n8n Workflow 2."""
@@ -123,16 +182,16 @@ class N8nRdvApiClient:
             async with self._session.get(
                 self._list_url,
                 headers=self._headers(),
+                auth=self._basic_auth(),
                 timeout=self._timeout,
             ) as resp:
                 raw_text = await resp.text()
                 if resp.status in (401, 403):
-                    raise N8nRdvAuthError(
-                        f"Accès refusé par n8n (HTTP {resp.status}). Vérifiez le jeton secret."
-                    )
+                    _raise_for_forbidden_or_unauth(resp.status, raw_text)
                 if resp.status >= 400:
+                    detail = _extract_error_message(raw_text)
                     raise N8nRdvConnectionError(
-                        f"Erreur HTTP {resp.status} sur {self._list_url}: {raw_text[:200]}"
+                        f"Erreur HTTP {resp.status} sur {self._list_url}: {detail}"
                     )
         except N8nRdvError:
             raise
@@ -168,8 +227,10 @@ class N8nRdvApiClient:
             updated_raw = ""
         elif isinstance(parsed, dict):
             if parsed.get("ok") is False:
-                err_msg = str(parsed.get("error") or "Réponse d'erreur n8n")
-                if "forbidden" in err_msg.lower() or "token" in err_msg.lower():
+                err_msg = str(
+                    parsed.get("error") or parsed.get("message") or "Réponse d'erreur n8n"
+                )
+                if "forbidden" in err_msg.lower() or "authorization" in err_msg.lower():
                     raise N8nRdvAuthError(err_msg)
                 raise N8nRdvConnectionError(err_msg)
             raw_items = parsed.get("appointments")
@@ -250,6 +311,7 @@ class N8nRdvApiClient:
             async with self._session.post(
                 self._decision_url,
                 headers=self._headers(),
+                auth=self._basic_auth(),
                 json=body,
                 timeout=self._timeout,
             ) as resp:
@@ -264,20 +326,16 @@ class N8nRdvApiClient:
                         parsed_json = {}
 
                 if resp.status in (401, 403):
-                    raise N8nRdvAuthError(
-                        parsed_json.get("error")
-                        or f"Accès refusé par n8n (HTTP {resp.status})."
-                    )
+                    _raise_for_forbidden_or_unauth(resp.status, raw_text)
                 if resp.status in (400, 404, 422):
                     raise N8nRdvBadRequestError(
-                        parsed_json.get("error")
-                        or raw_text[:200]
+                        _extract_error_message(raw_text)
                         or f"Requête refusée par n8n (HTTP {resp.status})."
                     )
                 if resp.status >= 500:
                     raise N8nRdvConnectionError(
-                        parsed_json.get("error")
-                        or f"Erreur interne n8n (HTTP {resp.status}): {raw_text[:200]}"
+                        _extract_error_message(raw_text)
+                        or f"Erreur interne n8n (HTTP {resp.status})."
                     )
         except N8nRdvError:
             raise
@@ -292,7 +350,11 @@ class N8nRdvApiClient:
 
         if parsed_json.get("ok") is False:
             raise N8nRdvBadRequestError(
-                str(parsed_json.get("error") or "Échec du traitement dans n8n.")
+                str(
+                    parsed_json.get("error")
+                    or parsed_json.get("message")
+                    or "Échec du traitement dans n8n."
+                )
             )
 
         return parsed_json or {"ok": True, "uid": clean_uid, "decision": clean_decision}

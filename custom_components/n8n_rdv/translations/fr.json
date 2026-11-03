@@ -3,40 +3,48 @@
     "step": {
       "user": {
         "title": "Connexion au serveur n8n (Rendez-vous)",
-        "description": "Toutes les requêtes HTTP sont émises par le serveur Home Assistant avec votre jeton secret stocké de manière sécurisée.",
+        "description": "Toutes les requêtes HTTP sont émises par le serveur Home Assistant en utilisant l'authentification native des Webhooks n8n.",
         "data": {
           "name": "Nom de l'instance",
           "base_url": "URL de base du serveur n8n",
-          "token": "Jeton secret du Webhook",
+          "auth_type": "Authentification du Webhook n8n",
+          "token": "Valeur secrète / Mot de passe / JWT",
+          "header_name": "Nom de l'en-tête HTTP (Header Auth)",
+          "username": "Nom d'utilisateur (Basic Auth uniquement)",
           "list_path": "Chemin du Webhook liste (GET)",
           "decision_path": "Chemin du Webhook décision (POST)",
-          "header_name": "En-tête HTTP d'authentification",
           "scan_interval": "Intervalle de rafraîchissement",
           "verify_ssl": "Vérifier le certificat SSL"
         },
         "data_description": {
           "base_url": "Exemple : https://n8n.example.com",
+          "auth_type": "Correspond au mode d'authentification choisi sur vos nœuds Webhook n8n.",
           "token": "Stocké uniquement côté serveur Home Assistant, jamais exposé au navigateur.",
+          "header_name": "Par défaut dans n8n Header Auth : 'Authorization'.",
+          "username": "Requis uniquement si vous utilisez Basic Auth.",
           "list_path": "Chemin relatif (ex. /webhook/table-data) ou URL complète.",
           "decision_path": "Chemin relatif (ex. /webhook/rdv-decision) ou URL complète."
         }
       },
       "reauth_confirm": {
-        "title": "Mettre à jour le jeton secret ({name})",
-        "description": "Le serveur n8n a refusé le jeton d'authentification actuel (HTTP 401/403). Saisissez le nouveau jeton.",
+        "title": "Mettre à jour les identifiants ({name})",
+        "description": "Le serveur n8n a refusé l'authentification actuelle (HTTP 401/403). Saisissez la nouvelle valeur secrète.",
         "data": {
-          "token": "Jeton secret du Webhook"
+          "username": "Nom d'utilisateur",
+          "token": "Valeur secrète / Mot de passe / JWT"
         }
       },
       "reconfigure": {
         "title": "Reconfigurer la connexion n8n",
-        "description": "Modifiez les URLs des Webhooks n8n, le jeton secret ou la fréquence de synchronisation.",
+        "description": "Modifiez les URLs des Webhooks n8n, le mode d'authentification, les identifiants ou la fréquence de synchronisation.",
         "data": {
           "base_url": "URL de base du serveur n8n",
-          "token": "Jeton secret du Webhook",
+          "auth_type": "Authentification du Webhook n8n",
+          "token": "Valeur secrète / Mot de passe / JWT",
+          "header_name": "Nom de l'en-tête HTTP (Header Auth)",
+          "username": "Nom d'utilisateur (Basic Auth uniquement)",
           "list_path": "Chemin du Webhook liste (GET)",
           "decision_path": "Chemin du Webhook décision (POST)",
-          "header_name": "En-tête HTTP d'authentification",
           "scan_interval": "Intervalle de rafraîchissement",
           "verify_ssl": "Vérifier le certificat SSL"
         }
@@ -44,13 +52,15 @@
     },
     "error": {
       "cannot_connect": "Impossible de joindre le serveur n8n ou réponse JSON invalide.",
-      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le jeton secret et le nom de l'en-tête.",
+      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le mode d'authentification, le nom de l'en-tête et le secret.",
+      "ip_not_whitelisted": "Accès refusé par l'IP Whitelist de n8n (HTTP 403). Autorisez l'IP du serveur Home Assistant dans les options de vos Webhooks n8n.",
       "invalid_url": "URL invalide. Indiquez une adresse commençant par http:// ou https://.",
+      "missing_credentials": "Veuillez renseigner le secret requis (ainsi que le nom d'utilisateur pour Basic Auth).",
       "unknown": "Erreur inattendue lors de la validation de la connexion."
     },
     "abort": {
       "already_configured": "Ce Webhook n8n est déjà configuré.",
-      "reauth_successful": "Le jeton d'authentification a été mis à jour avec succès.",
+      "reauth_successful": "Les identifiants ont été mis à jour avec succès.",
       "reconfigure_successful": "La configuration a été mise à jour avec succès.",
       "wrong_endpoint": "L'URL du Webhook liste ne correspond pas à cette instance."
     }
@@ -59,13 +69,15 @@
     "step": {
       "init": {
         "title": "Options n8n Rendez-vous",
-        "description": "Modifiez les paramètres de connexion, le jeton secret ou l'intervalle de rafraîchissement.",
+        "description": "Modifiez les paramètres de connexion, l'authentification native n8n ou l'intervalle de rafraîchissement.",
         "data": {
           "base_url": "URL de base du serveur n8n",
-          "token": "Jeton secret du Webhook",
+          "auth_type": "Authentification du Webhook n8n",
+          "token": "Valeur secrète / Mot de passe / JWT",
+          "header_name": "Nom de l'en-tête HTTP (Header Auth)",
+          "username": "Nom d'utilisateur (Basic Auth uniquement)",
           "list_path": "Chemin du Webhook liste (GET)",
           "decision_path": "Chemin du Webhook décision (POST)",
-          "header_name": "En-tête HTTP d'authentification",
           "scan_interval": "Intervalle de rafraîchissement",
           "verify_ssl": "Vérifier le certificat SSL"
         }
@@ -73,9 +85,21 @@
     },
     "error": {
       "cannot_connect": "Impossible de joindre le serveur n8n ou réponse JSON invalide.",
-      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le jeton secret et le nom de l'en-tête.",
+      "invalid_auth": "Authentification refusée par n8n (HTTP 401/403). Vérifiez le mode d'authentification, le nom de l'en-tête et le secret.",
+      "ip_not_whitelisted": "Accès refusé par l'IP Whitelist de n8n (HTTP 403). Autorisez l'IP du serveur Home Assistant dans les options de vos Webhooks n8n.",
       "invalid_url": "URL invalide. Indiquez une adresse commençant par http:// ou https://.",
+      "missing_credentials": "Veuillez renseigner le secret requis (ainsi que le nom d'utilisateur pour Basic Auth).",
       "unknown": "Erreur inattendue lors de l'enregistrement des options."
+    }
+  },
+  "selector": {
+    "auth_type": {
+      "options": {
+        "header_auth": "Header Auth (natif n8n)",
+        "basic_auth": "Basic Auth (natif n8n)",
+        "bearer_auth": "JWT / Bearer Token (natif n8n)",
+        "none": "Aucune (IP Whitelist seule)"
+      }
     }
   },
   "entity": {

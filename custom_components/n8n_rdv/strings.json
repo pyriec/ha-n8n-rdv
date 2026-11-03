@@ -3,40 +3,48 @@
     "step": {
       "user": {
         "title": "Connect to n8n Appointments Server",
-        "description": "All HTTP requests are sent directly by the Home Assistant server with your encrypted secret token.",
+        "description": "All HTTP requests are sent directly by the Home Assistant server using n8n's native Webhook authentication.",
         "data": {
           "name": "Instance name",
           "base_url": "n8n Base URL",
-          "token": "Secret Webhook Token",
+          "auth_type": "n8n Webhook Authentication",
+          "token": "Secret value / Password / JWT",
+          "header_name": "HTTP Header Name (Header Auth)",
+          "username": "Username (Basic Auth only)",
           "list_path": "Pending list webhook path (GET)",
           "decision_path": "Decision webhook path (POST)",
-          "header_name": "Authentication HTTP header name",
           "scan_interval": "Refresh interval",
           "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
           "base_url": "Example: https://n8n.example.com",
+          "auth_type": "Matches the Authentication mode selected on your n8n Webhook nodes.",
           "token": "Stored securely inside Home Assistant Core and never sent to browsers.",
+          "header_name": "Default in n8n Header Auth is 'Authorization'.",
+          "username": "Only required when using Basic Auth.",
           "list_path": "Relative path (e.g. /webhook/table-data) or full URL.",
           "decision_path": "Relative path (e.g. /webhook/rdv-decision) or full URL."
         }
       },
       "reauth_confirm": {
-        "title": "Update secret token for {name}",
-        "description": "The n8n server rejected the current authentication token (HTTP 401/403). Enter the new token.",
+        "title": "Update credentials for {name}",
+        "description": "The n8n server rejected the current authentication credentials (HTTP 401/403). Enter the updated secret.",
         "data": {
-          "token": "Secret Webhook Token"
+          "username": "Username",
+          "token": "Secret value / Password / JWT"
         }
       },
       "reconfigure": {
         "title": "Reconfigure n8n connection",
-        "description": "Update your n8n server endpoints, authentication token, or polling interval.",
+        "description": "Update your n8n server endpoints, authentication mode, credentials, or polling interval.",
         "data": {
           "base_url": "n8n Base URL",
-          "token": "Secret Webhook Token",
+          "auth_type": "n8n Webhook Authentication",
+          "token": "Secret value / Password / JWT",
+          "header_name": "HTTP Header Name (Header Auth)",
+          "username": "Username (Basic Auth only)",
           "list_path": "Pending list webhook path (GET)",
           "decision_path": "Decision webhook path (POST)",
-          "header_name": "Authentication HTTP header name",
           "scan_interval": "Refresh interval",
           "verify_ssl": "Verify SSL certificate"
         }
@@ -44,13 +52,15 @@
     },
     "error": {
       "cannot_connect": "Unable to reach the n8n server or invalid JSON response.",
-      "invalid_auth": "Authentication failed (HTTP 401/403). Check your secret token and header name.",
+      "invalid_auth": "Authentication failed (HTTP 401/403). Check your authentication mode, header name, and secret.",
+      "ip_not_whitelisted": "Access denied by n8n IP Whitelist (HTTP 403). Authorize the Home Assistant server IP in your n8n Webhook options.",
       "invalid_url": "Invalid webhook URL. Provide a valid http:// or https:// address.",
+      "missing_credentials": "Provide the required secret (and username when Basic Auth is selected).",
       "unknown": "Unexpected error while validating connection."
     },
     "abort": {
       "already_configured": "This n8n endpoint is already configured.",
-      "reauth_successful": "Authentication token updated successfully.",
+      "reauth_successful": "Credentials updated successfully.",
       "reconfigure_successful": "Configuration updated successfully.",
       "wrong_endpoint": "The list webhook URL does not match this integration instance."
     }
@@ -59,13 +69,15 @@
     "step": {
       "init": {
         "title": "n8n Appointments Options",
-        "description": "Modify connection settings, secret token, or polling frequency.",
+        "description": "Modify connection settings, native n8n authentication, or polling frequency.",
         "data": {
           "base_url": "n8n Base URL",
-          "token": "Secret Webhook Token",
+          "auth_type": "n8n Webhook Authentication",
+          "token": "Secret value / Password / JWT",
+          "header_name": "HTTP Header Name (Header Auth)",
+          "username": "Username (Basic Auth only)",
           "list_path": "Pending list webhook path (GET)",
           "decision_path": "Decision webhook path (POST)",
-          "header_name": "Authentication HTTP header name",
           "scan_interval": "Refresh interval",
           "verify_ssl": "Verify SSL certificate"
         }
@@ -73,9 +85,21 @@
     },
     "error": {
       "cannot_connect": "Unable to reach the n8n server or invalid JSON response.",
-      "invalid_auth": "Authentication failed (HTTP 401/403). Check your secret token and header name.",
+      "invalid_auth": "Authentication failed (HTTP 401/403). Check your authentication mode, header name, and secret.",
+      "ip_not_whitelisted": "Access denied by n8n IP Whitelist (HTTP 403). Authorize the Home Assistant server IP in your n8n Webhook options.",
       "invalid_url": "Invalid webhook URL. Provide a valid http:// or https:// address.",
+      "missing_credentials": "Provide the required secret (and username when Basic Auth is selected).",
       "unknown": "Unexpected error while saving options."
+    }
+  },
+  "selector": {
+    "auth_type": {
+      "options": {
+        "header_auth": "Header Auth (n8n native)",
+        "basic_auth": "Basic Auth (n8n native)",
+        "bearer_auth": "JWT / Bearer Token (n8n native)",
+        "none": "None (IP Whitelist only)"
+      }
     }
   },
   "entity": {

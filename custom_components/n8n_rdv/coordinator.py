@@ -18,16 +18,20 @@ from .api import (
     N8nRdvBadRequestError,
     N8nRdvConnectionError,
     N8nRdvError,
+    N8nRdvIpBlockedError,
     N8nRdvPayload,
 )
 from .const import (
+    CONF_AUTH_TYPE,
     CONF_BASE_URL,
     CONF_DECISION_PATH,
     CONF_HEADER_NAME,
     CONF_LIST_PATH,
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
+    CONF_USERNAME,
     CONF_VERIFY_SSL,
+    DEFAULT_AUTH_TYPE,
     DEFAULT_DECISION_PATH,
     DEFAULT_HEADER_NAME,
     DEFAULT_LIST_PATH,
@@ -59,6 +63,8 @@ class N8nRdvCoordinator(DataUpdateCoordinator[N8nRdvPayload]):
         self.api = N8nRdvApiClient(
             session,
             base_url=str(cfg.get(CONF_BASE_URL, "")),
+            auth_type=str(cfg.get(CONF_AUTH_TYPE, DEFAULT_AUTH_TYPE)),
+            username=str(cfg.get(CONF_USERNAME, "")),
             token=str(cfg.get(CONF_TOKEN, "")),
             list_path=str(cfg.get(CONF_LIST_PATH, DEFAULT_LIST_PATH)),
             decision_path=str(cfg.get(CONF_DECISION_PATH, DEFAULT_DECISION_PATH)),
@@ -79,7 +85,7 @@ class N8nRdvCoordinator(DataUpdateCoordinator[N8nRdvPayload]):
             return await self.api.async_get_appointments()
         except N8nRdvAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
-        except N8nRdvError as err:
+        except (N8nRdvIpBlockedError, N8nRdvError) as err:
             raise UpdateFailed(str(err)) from err
 
     async def async_decide_appointment(
@@ -111,7 +117,12 @@ class N8nRdvCoordinator(DataUpdateCoordinator[N8nRdvPayload]):
         except N8nRdvAuthError as err:
             self.config_entry.async_start_reauth(self.hass)
             raise HomeAssistantError(str(err)) from err
-        except (N8nRdvBadRequestError, N8nRdvConnectionError, N8nRdvError) as err:
+        except (
+            N8nRdvIpBlockedError,
+            N8nRdvBadRequestError,
+            N8nRdvConnectionError,
+            N8nRdvError,
+        ) as err:
             raise HomeAssistantError(str(err)) from err
 
         # Optimistic local removal before full refresh from n8n

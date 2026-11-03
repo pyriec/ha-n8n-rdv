@@ -11,16 +11,31 @@ VERSION: Final = "1.0.0"
 CONF_BASE_URL: Final = "base_url"
 CONF_LIST_PATH: Final = "list_path"
 CONF_DECISION_PATH: Final = "decision_path"
+CONF_AUTH_TYPE: Final = "auth_type"
+CONF_USERNAME: Final = "username"
 CONF_TOKEN: Final = "token"
 CONF_HEADER_NAME: Final = "header_name"
 CONF_VERIFY_SSL: Final = "verify_ssl"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 
-# Default values
+# Native n8n Webhook authentication modes
+AUTH_TYPE_HEADER: Final = "header_auth"
+AUTH_TYPE_BASIC: Final = "basic_auth"
+AUTH_TYPE_BEARER: Final = "bearer_auth"
+AUTH_TYPE_NONE: Final = "none"
+VALID_AUTH_TYPES: Final = (
+    AUTH_TYPE_HEADER,
+    AUTH_TYPE_BASIC,
+    AUTH_TYPE_BEARER,
+    AUTH_TYPE_NONE,
+)
+
+# Default values (aligned with n8n native Webhook defaults)
 DEFAULT_NAME: Final = "RDV n8n"
 DEFAULT_LIST_PATH: Final = "/webhook/table-data"
 DEFAULT_DECISION_PATH: Final = "/webhook/rdv-decision"
-DEFAULT_HEADER_NAME: Final = "X-HA-Token"
+DEFAULT_AUTH_TYPE: Final = AUTH_TYPE_HEADER
+DEFAULT_HEADER_NAME: Final = "Authorization"
 DEFAULT_VERIFY_SSL: Final = True
 DEFAULT_SCAN_INTERVAL: Final = 120
 MIN_SCAN_INTERVAL: Final = 15

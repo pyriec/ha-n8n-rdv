@@ -8,12 +8,15 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_TOKEN
+from .const import CONF_TOKEN, CONF_USERNAME
 from .coordinator import N8nRdvCoordinator
 
 TO_REDACT = {
     CONF_TOKEN,
+    CONF_USERNAME,
     "token",
+    "username",
+    "authorization",
     "x-ha-token",
     "email_from",
     "organizer_email",
