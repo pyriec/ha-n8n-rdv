@@ -58,6 +58,7 @@ class N8nRdvPendingSensor(CoordinatorEntity[N8nRdvCoordinator], SensorEntity):
     _attr_native_unit_of_measurement = "RDV"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:calendar-clock"
+    _unrecorded_attributes = frozenset({"appointments", "updated_at"})
 
     def __init__(self, coordinator: N8nRdvCoordinator, entry: ConfigEntry) -> None:
         """Initialize the pending appointments sensor."""
