@@ -204,6 +204,7 @@ class N8nRdvConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=_build_full_schema(user_input or {}, include_name=True),
+            description_placeholders={"example_url": "https://n8n.example.com"},
             errors=errors,
         )
 

@@ -17,7 +17,7 @@
           "verify_ssl": "Vérifier le certificat SSL"
         },
         "data_description": {
-          "base_url": "Exemple : https://n8n.example.com",
+          "base_url": "Exemple : {example_url}",
           "auth_type": "Correspond au mode d'authentification choisi sur vos nœuds Webhook n8n.",
           "token": "Stocké uniquement côté serveur Home Assistant, jamais exposé au navigateur.",
           "header_name": "Par défaut dans n8n Header Auth : 'Authorization'.",
